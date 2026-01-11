@@ -1,0 +1,95 @@
+To build a **Visual Novel Engine and Maker** like Kocho or Ren'py, you are essentially building two apps in one: a **Runtime Engine** (to play the game) and a **Content Management System** (to build the game).
+
+Since you are using **Windsurf**, the key is to define the "Protocol" (the data structure) first, so the AI can build both the Player and Editor to talk to the same data.
+
+---
+
+## 1. The Core Architecture (The "Stack")
+
+The "World" of a Visual Novel is a layered stack. You must implement a rendering system that stacks these elements:
+
+| Layer | Component | Description |
+| --- | --- | --- |
+| **Layer 4** | **UI/Overlay** | Settings, Save/Load menu, Backlog. |
+| **Layer 3** | **Dialogue Box** | The text area, Name label, and "Next" indicator. |
+| **Layer 2** | **Characters** | Sprites (PNGs with transparency) positioned Left, Center, or Right. |
+| **Layer 1** | **Background** | The base image or video for the scene. |
+
+---
+
+## 2. The Data Schema (The "Script")
+
+Everything in Ren'py/Kocho is a sequence of **Commands**. You should tell Windsurf to use a `Scene` model that contains a `List<Command>`.
+
+```dart
+// Example of how the script should be structured in Dart
+class VNCommand {
+  final String type; // "talk", "background", "sprite", "choice", "variable"
+  final Map<String, dynamic> parameters;
+  VNCommand({required this.type, required this.parameters});
+}
+
+class VNScene {
+  final String id;
+  final List<VNCommand> commands;
+  final String? nextSceneId; // For linear progression
+}
+
+```
+
+### Essential Logic Implementation:
+
+* **The Playhead:** A simple integer `currentIndex` that tracks which command in the scene is currently executing.
+* **The Variable Store:** A `Map<String, dynamic>` that saves choices (e.g., `{'points': 5, 'met_hero': true}`).
+* **Conditional Branching:** A command type that checks if a condition is met:
+
+
+
+---
+
+## 3. Key Features to Implement
+
+### A. The Engine (Player)
+
+1. **Typewriter Effect:** Use a `Timer` or `AnimationController` to reveal text character by character.
+2. **Sprite Management:** Handle "Transitions" (Fade in, Slide in) when a character enters the scene.
+3. **Local Asset Loading:** Use the `file` system to load images from the device's storage (not just the `assets/` folder), as users will be creating their own content.
+4. **Save/Load States:** Serialize the current `SceneID`, `currentIndex`, and `VariableStore` into a JSON file.
+
+### B. The Maker (Editor)
+
+1. **Scene Timeline:** A vertical list of cards where each card represents a "Command" (Dialogue, Change BG, etc.).
+2. **Asset Gallery:** A screen to manage the local project's "Library" (Images, Music, SFX).
+3. **Branching Editor:** A UI to create "Choices" and link them to different `SceneIDs`.
+4. **Instant Preview:** A "Play" button on every scene that launches the Player engine starting from that specific scene.
+
+---
+
+## 4. Technical Stack Requirements
+
+To keep this strictly offline and performant, tell Windsurf to use these specific packages:
+
+* **State Management:** `flutter_riverpod` (Best for managing the complex state of a story).
+* **Local Database:** `isar` (Highly efficient for storing story metadata and local project lists).
+* **File Handling:** `path_provider` (To find where to save the user's images and stories).
+* **Audio:** `audioplayers` (For BGM and Sound Effects).
+* **Animation:** `simple_animations` or `flutter_animate` (For the "visual" in Visual Novel).
+
+---
+
+## 5. Detailed Windsurf Prompt (Copy-Paste)
+
+> **"Build a local-first Visual Novel Engine and Maker using Flutter and Riverpod.
+> 1. Data Layer: Define a 'StoryProject' model that contains 'Characters', 'Assets', and 'Scenes'. Each Scene is a list of 'Commands'.
+> 2. The Player: Build a 'VNPlayer' widget. It should take a Scene and execute commands one-by-one on click. Implement a layered Stack for Background -> Characters -> DialogueBox. Support a typewriter effect for text.
+> 3. The Editor: Build a 'SceneEditor' where I can add/reorder commands. Use a list-based UI. Add a 'VariableEditor' to track story flags.
+> 4. Storage: Use Isar for metadata and File I/O for storing the user's uploaded PNG/MP3 files in the application documents directory.
+> 5. No Online DB: Everything must be saved locally. Implement a 'Project Manager' screen to create, rename, or delete local story projects."**
+> 
+> 
+
+---
+
+### Suggested Next Step
+
+Would you like me to generate the **Initial JSON Schema** for the story script so you can feed it to Windsurf to ensure the Player and Editor are perfectly synced?
